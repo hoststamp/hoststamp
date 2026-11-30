@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # SPDX-License-Identifier: FSL-1.1-ALv2
 
-FROM rust:1.100-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2fb798f71d878833fea AS builder
+FROM rust:1.100-bookworm@sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94 AS builder
 WORKDIR /build
 
 COPY Cargo.toml Cargo.lock ./
@@ -11,7 +11,7 @@ RUN --mount=type=cache,target=/build/target \
     cargo build --release --locked -p hoststamp \
     && install -m 0555 target/release/hoststamp /usr/local/bin/hoststamp
 
-FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc AS runtime
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
 LABEL org.opencontainers.image.title="Hoststamp" \
       org.opencontainers.image.description="Deterministic hostname generator CLI, API server, and local UX" \
       org.opencontainers.image.source="https://github.com/hoststamp/hoststamp" \
