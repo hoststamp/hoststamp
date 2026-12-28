@@ -55,6 +55,15 @@ Don't mutate state outside the working tree without being told to.
 - Drafting an artifact is not an instruction to apply it. Writing a commit message is not an instruction to commit. Writing a script is not an instruction to run it.
 - Default action after producing an artifact is to present it. The user applies it.
 
+## Workspaces
+- One worktree, one branch, one pull request, one stated scope. Branch from `origin/main`.
+- Keep the main checkout clean and on `main`. Plan there; edit in a worktree.
+- Put unrelated findings in an issue or a new worktree, not in the current branch.
+- Only one open pull request at a time may change the database schema.
+- Exception to section 5: commit locally on the feature branch you were given, so finished work is never left uncommitted. Pushing, opening pull requests, and merging still need explicit instruction.
+
+Setup, local ports, and post-merge cleanup: `docs/development.md`.
+
 ## Project Commands
 - Build: `cargo build --release --locked`
 - Test: `cargo test --all-targets`
@@ -66,7 +75,7 @@ Don't mutate state outside the working tree without being told to.
 - Security scan: `mise run security-scan`
 - Docker build: `docker build -t hoststamp:dev .`
 - Docker smoke test: `mise run docker-smoke`
-- Dev server: `cargo run -p hoststamp -- serve`
+- Dev server: `bindport run web` (do not hardcode a port)
 
 If the local shell refuses to load `mise.toml` because it is not trusted, prefix commands with `MISE_TRUSTED_CONFIG_PATHS=$PWD` instead of changing global trust state.
 
