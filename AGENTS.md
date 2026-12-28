@@ -60,6 +60,7 @@ Don't mutate state outside the working tree without being told to.
 - Keep the main checkout clean and on `main`. Plan there; edit in a worktree.
 - Put unrelated findings in an issue or a new worktree, not in the current branch.
 - Only one open pull request at a time may change the database schema.
+- Run development builds with `cargo run`. Running `target/debug/hoststamp` directly writes to the user's real profile database.
 - Exception to section 5: commit locally on the feature branch you were given, so finished work is never left uncommitted. Pushing, opening pull requests, and merging still need explicit instruction.
 
 Setup, local ports, and post-merge cleanup: `docs/development.md`.

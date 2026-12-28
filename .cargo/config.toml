@@ -1,0 +1,4 @@
+# Keep `cargo run` out of the user's real profile database. An explicit
+# HOSTSTAMP_DATABASE_URL or --database-url still wins.
+[env]
+HOSTSTAMP_DATABASE_URL = { value = "target/dev/hoststamp.db", relative = true }
