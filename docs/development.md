@@ -133,6 +133,10 @@ server after a Rust change.
 BindPort identifies a worktree by its path and branch, so renaming the branch
 changes the port.
 
+`mise run docker-smoke` can also run in several worktrees at once. Each run
+tests the image it built and Docker picks the port. The image builds wait for
+each other because they share a build cache.
+
 ### Paseo scripts
 
 | Script | What it does |
