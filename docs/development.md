@@ -184,6 +184,22 @@ Check before forcing it.
 run `bindport clean` as part of cleanup, because it covers every project on the
 machine.
 
+## Development Database
+
+`.cargo/config.toml` points everything Cargo starts at `target/dev/hoststamp.db`,
+the same throwaway database that `mise run dev` uses. Commands such as
+`cargo run -p hoststamp -- generate` therefore cannot change your real profiles
+or advance their counters, and each worktree has its own data.
+
+- To use another database, pass `--database-url` or set
+  `HOSTSTAMP_DATABASE_URL`. `storage.url` in a config file does not override the
+  Cargo setting, because environment variables take precedence.
+- Running `target/debug/hoststamp` or `target/release/hoststamp` directly skips
+  the setting and uses your real database.
+- `mise run dev-reset` and `cargo clean` delete the development database.
+- Only the database is separate. Cargo commands still read your user config file,
+  and `config init` still writes to it.
+
 ## Crate Layout
 
 The workspace is split so applications can reuse Hoststamp without running it
