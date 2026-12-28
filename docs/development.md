@@ -83,6 +83,103 @@ Production builds still embed the admin shell from
 disk-served path is debug-only, so the release binary does not depend on loose
 asset files or the live-reload script.
 
+## Worktrees
+
+Give each change its own worktree, branch, and pull request, started from
+`origin/main`. Keep the main checkout on `main` and use it for planning and
+triage, not edits.
+
+You need [mise](https://mise.jdx.dev) and
+[BindPort](https://github.com/bindport/bindport).
+[Paseo](https://github.com/getpaseo/paseo) is optional. Run this once in the
+main checkout before you create a worktree:
+
+```sh
+mise trust
+scripts/setup-worktree.sh
+```
+
+The script installs the pinned tools and fetches dependencies. In a new
+worktree it reuses the main checkout's `mise trust` approval only when
+`mise.toml` is identical. If the file differs, review it and run `mise trust`
+yourself.
+
+Paseo runs the script for you. Without Paseo:
+
+```sh
+git fetch origin
+git worktree add -b feat/cli-example ../hoststamp-cli-example origin/main
+cd ../hoststamp-cli-example
+scripts/setup-worktree.sh
+```
+
+Paseo runs the setup command from the branch it checks out. Review a pull
+request from a fork before opening it in a worktree.
+
+### Ports
+
+`mise run dev` listens on `127.0.0.1:8080`, so only one copy can run at a time.
+To run a server in each worktree, let BindPort assign the port:
+
+```sh
+bindport run web
+bindport port web
+```
+
+Each worktree keeps its port across restarts, and has its own database and
+tokens in `target/dev/`. Edits to the UX files reload the browser. Restart the
+server after a Rust change.
+
+BindPort identifies a worktree by its path and branch, so renaming the branch
+changes the port.
+
+### Paseo scripts
+
+| Script | What it does |
+| --- | --- |
+| `web` | Runs the API and UX server on the worktree's BindPort port |
+| `check` | Checks formatting and runs Clippy |
+| `test` | Runs the Rust and UX JavaScript tests |
+| `ci` | Runs the full local CI, one worktree at a time |
+
+`ci` needs `flock`, which macOS does not include. Use `mise run ci` there.
+
+### Keep the scope small
+
+| What you found | What to do |
+| --- | --- |
+| An unrelated bug or cleanup | Open an issue or start another worktree |
+| A problem that blocks this change | Fix it in its own pull request, merge that, then update this branch |
+| The change is larger than expected | Split it and merge the part that stands alone first |
+
+Dependabot branches follow the same rule. They contain the update and only the
+changes needed to make it work.
+
+Keep one open pull request at a time for changes to the database schema in
+`crates/hoststamp-core/src/storage.rs`. Expect conflicts when two branches change
+`Cargo.lock` or `mise.lock`.
+
+### Post-merge cleanup
+
+1. Confirm that the pull request is merged and that `git status --short` prints
+   nothing in its worktree. If it lists files, stop and ask.
+2. Archive the Paseo workspace, or run `git worktree remove <path>`. This also
+   deletes the worktree's build output, which can reach several gigabytes.
+3. In the main checkout, update `main` and delete the branch:
+
+   ```sh
+   git fetch --prune
+   git merge --ff-only origin/main
+   git branch -d <branch>
+   ```
+
+If `git branch -d` refuses, the branch may have commits that are not in `main`.
+Check before forcing it.
+
+`stale` entries in `bindport status` are expected after a server stops. Do not
+run `bindport clean` as part of cleanup, because it covers every project on the
+machine.
+
 ## Crate Layout
 
 The workspace is split so applications can reuse Hoststamp without running it

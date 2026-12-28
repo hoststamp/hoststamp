@@ -1,0 +1,37 @@
+{
+  "worktree": {
+    "setup": "./scripts/setup-worktree.sh",
+    "servicePorts": {
+      "portScript": "./scripts/bindport-port.sh"
+    }
+  },
+  "scripts": {
+    "web": {
+      "type": "service",
+      "command": "bindport run web"
+    },
+    "check": {
+      "command": "mise run fmt && mise run clippy"
+    },
+    "test": {
+      "command": "mise run test && mise run ux-test"
+    },
+    "ci": {
+      "command": "flock \"$(git rev-parse --path-format=absolute --git-common-dir)/hoststamp-ci.lock\" mise run ci"
+    }
+  },
+  "metadataGeneration": {
+    "title": {
+      "instructions": "Name the area first (core, api, ux, cli, docker, docs, ci, release, deps or dev), then the task in a few words. Do not start with a verb."
+    },
+    "branchName": {
+      "instructions": "Use <type>/<area>-<short-description> in lowercase kebab-case. Types: feat, fix, docs, ci, build, deps, docker, test, refactor. Areas: core, api, ux, cli, release, dev. Example: feat/cli-profile-history."
+    },
+    "commitMessage": {
+      "instructions": "Use <type>: <Imperative summary> with one of the types feat, fix, docs, ci, build, deps, docker, test or refactor. Start the summary with a capital letter. Keep the subject to 72 characters or fewer with no trailing period. Add a body only to explain why. Do not add attribution trailers."
+    },
+    "pullRequest": {
+      "instructions": "Use the same title style as commit subjects. In the body, state the goal, what changes and why, what was deliberately left out, and how it was tested, including any skipped checks. Do not add attribution footers."
+    }
+  }
+}

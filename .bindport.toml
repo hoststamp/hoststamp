@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: FSL-1.1-ALv2
+project = "hoststamp"
+
+[[services]]
+name = "web"
+# Runs the server without watchexec, which can outlive a closed terminal.
+command = ["mise", "exec", "--", "sh", "scripts/dev-env.sh"]
+args = ["cargo", "run", "--locked", "-p", "hoststamp", "--", "serve"]
+health_url = "http://127.0.0.1:{port}/healthz"
+env.HOSTSTAMP_ADDR = "127.0.0.1:{port}"
