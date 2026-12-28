@@ -4,9 +4,9 @@
 set -eu
 
 image="${1:-hoststamp:dev}"
-container="${2:-hoststamp-smoke}"
-volume="${3:-hoststamp-smoke-data}"
-port="${4:-18080}"
+container="${2:-hoststamp-smoke-$$}"
+volume="${3:-$container-data}"
+port="${4:-}" # Docker picks a free port when this is empty.
 
 # shellcheck disable=SC2329  # invoked via `trap` below
 cleanup() {
@@ -31,9 +31,11 @@ if [ "$uid" != "10001" ]; then
   exit 1
 fi
 
+addr="$(docker port "$container" 8080/tcp)"
+
 i=0
 while [ "$i" -lt 10 ]; do
-  if curl --fail --silent --show-error "http://127.0.0.1:${port}/healthz"; then
+  if curl --fail --silent --show-error "http://${addr}/healthz"; then
     exit 0
   fi
   i=$((i + 1))

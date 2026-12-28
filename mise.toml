@@ -91,12 +91,13 @@ run = "cargo build --release --locked"
 
 [tasks.docker-build]
 description = "Build the development Docker image"
-run = "docker build -t hoststamp:dev ."
+run = "mkdir -p target && docker build --iidfile target/docker-image-id -t hoststamp:dev ."
 
 [tasks.docker-smoke]
 description = "Run the Docker image with hardened runtime flags and check health"
 depends = ["docker-build"]
-run = "sh scripts/docker-smoke.sh hoststamp:dev hoststamp-smoke hoststamp-smoke-data 18080"
+# Use the image ID because another worktree can move the hoststamp:dev tag.
+run = "sh scripts/docker-smoke.sh \"$(cat target/docker-image-id)\""
 
 [tasks.release-prep]
 description = "Create a release prep branch, version bump commit, and PR"
