@@ -34,6 +34,9 @@ cargo run -p hoststamp -- generate --count 10 --json
 cargo run -p hoststamp -- --capacity --json
 ```
 
+From a source checkout, Cargo commands use a throwaway database in `target/dev/`.
+See [Development](docs/development.md#development-database) to use another one.
+
 Generate stateless random names without opening the profile database:
 
 ```sh
