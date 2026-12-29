@@ -160,9 +160,9 @@ action's real result.
 
 `hoststamp backup export` prints a `hoststamp-backup-v1` JSON bundle containing
 profile rows, profile-token metadata, and retained audit events. The bundle
-includes active and replaced profile rows so regenerated hostnames remain tied
-to their immutable profile UUIDs. Profile-token hashes and one-time token
-secrets are not exported.
+includes active, replaced, and deleted profile rows so regenerated hostnames
+remain tied to their immutable profile UUIDs. Profile-token hashes and one-time
+token secrets are not exported.
 
 The same bundle format is available from the local UX Backup panel and the
 admin `GET /api/backup/export` endpoint.
