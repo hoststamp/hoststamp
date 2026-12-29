@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 
 use sha2::{Digest, Sha256};
-use std::collections::HashSet;
+use std::{collections::HashSet, fmt::Write as _};
 
 include!(concat!(env!("OUT_DIR"), "/dictionary_generated.rs"));
 
@@ -87,6 +87,24 @@ pub fn words_in_category(category: &str) -> Option<Vec<&'static str>> {
 
 pub fn total_words(category: &str) -> Option<usize> {
     category_lengths(category).map(|lengths| lengths.iter().map(|(_, words)| words.len()).sum())
+}
+
+pub fn category_table() -> String {
+    let mut table =
+        String::from("| Category | Available entries | Word lengths |\n| --- | ---: | --- |\n");
+    for category in category_names() {
+        let lengths = category_lengths(category).expect("default category exists");
+        let total = lengths.iter().map(|(_, words)| words.len()).sum::<usize>();
+        let entries = if total < 1000 {
+            total.to_string()
+        } else {
+            format!("{},{:03}", total / 1000, total % 1000)
+        };
+        let (shortest, _) = lengths.first().expect("default category has words");
+        let (longest, _) = lengths.last().expect("default category has words");
+        let _ = writeln!(table, "| `{category}` | {entries} | {shortest}-{longest} |");
+    }
+    table
 }
 
 pub fn resolve_words(
@@ -190,6 +208,22 @@ mod tests {
         assert!(category_names().contains(&"adjective"));
         assert!(category_names().contains(&"animal"));
         assert!(!sources().is_empty());
+    }
+
+    #[test]
+    fn documented_category_table_is_current() {
+        let docs = include_str!("../../../docs/dictionaries.md");
+        let documented = docs
+            .lines()
+            .filter(|line| line.starts_with('|'))
+            .map(|line| format!("{line}\n"))
+            .collect::<String>();
+
+        assert_eq!(
+            category_table(),
+            documented,
+            "docs/dictionaries.md is out of date; see \"Updating the dictionary\" in docs/development.md"
+        );
     }
 
     #[test]

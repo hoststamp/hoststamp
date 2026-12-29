@@ -292,6 +292,16 @@ fn hidden_notices_command_prints_generated_notices() {
 }
 
 #[test]
+fn hidden_category_table_command_prints_markdown_table() {
+    let mut cmd = Command::cargo_bin("hoststamp").expect("binary exists");
+
+    cmd.arg("category-table").assert().success().stdout(
+        predicate::str::starts_with("| Category | Available entries | Word lengths |")
+            .and(predicate::str::contains("| `diceware` |")),
+    );
+}
+
+#[test]
 fn list_categories_prints_category_counts() {
     let mut cmd = Command::cargo_bin("hoststamp").expect("binary exists");
 
@@ -1433,6 +1443,76 @@ fn backup_import_restores_profiles_and_events_into_empty_database() {
     assert_eq!(events[0]["metadata"]["profile_count"], 1);
     assert_eq!(events[0]["metadata"]["event_count"], 3);
     assert_eq!(events[0]["metadata"]["skipped_profile_token_count"], 1);
+}
+
+#[test]
+fn backup_import_restores_deleted_profiles_as_deleted() {
+    let tempdir = tempfile::tempdir().expect("tempdir");
+    let source_database = tempdir.path().join("source.db");
+    let target_database = tempdir.path().join("target.db");
+    let backup_path = tempdir.path().join("hoststamp-backup.json");
+
+    let mut create = command_for_database(&source_database);
+    create
+        .args(["--profile", "team-a", "profile", "new"])
+        .assert()
+        .success();
+
+    let mut generate = command_for_database(&source_database);
+    let assert = generate
+        .args(["--profile", "team-a", "generate"])
+        .assert()
+        .success();
+    let generated = String::from_utf8(assert.get_output().stdout.clone()).expect("utf8");
+
+    let mut delete = command_for_database(&source_database);
+    delete
+        .args(["--profile", "team-a", "profile", "delete"])
+        .write_stdin("team-a\ndelete\n")
+        .assert()
+        .success();
+
+    let mut export = command_for_database(&source_database);
+    let assert = export.args(["backup", "export"]).assert().success();
+    let bundle = assert.get_output().stdout.clone();
+    fs::write(&backup_path, &bundle).expect("backup file");
+    let payload: serde_json::Value = serde_json::from_slice(&bundle).expect("json");
+    let deleted = &payload["profiles"][0];
+    assert!(deleted["replaced_at_ms"].is_number());
+    assert_eq!(deleted["replaced_by_id"], serde_json::Value::Null);
+    let deleted_id = deleted["id"].as_str().expect("id");
+
+    let mut import = command_for_database(&target_database);
+    import
+        .args([
+            "backup",
+            "import",
+            backup_path.to_str().expect("backup path"),
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("imported_profiles = 1"));
+
+    let mut show = command_for_database(&target_database);
+    show.args(["--profile", "team-a", "profile", "show"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "profile \"team-a\" does not exist",
+        ));
+
+    let mut regenerate = command_for_database(&target_database);
+    regenerate
+        .args([
+            "regenerate",
+            "--profile-id",
+            deleted_id,
+            "--atomic-value",
+            "1",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::eq(generated));
 }
 
 #[test]

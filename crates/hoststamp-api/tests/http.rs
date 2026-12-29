@@ -2737,6 +2737,98 @@ async fn admin_backup_endpoints_export_and_import_bundles() {
 }
 
 #[tokio::test]
+async fn admin_backup_endpoints_round_trip_deleted_profiles() {
+    let tempdir = tempfile::tempdir().expect("tempdir");
+    let [source_app, target_app] = ["source.db", "target.db"].map(|file| {
+        let store =
+            ProfileStore::open(&StorageUrl::Sqlite(tempdir.path().join(file))).expect("store");
+        server::app_with_auth(
+            GenerateOptions::default(),
+            Some(server::AtomicContext::new(
+                store,
+                ProfileSlug::default_profile(),
+            )),
+            auth_config(),
+        )
+    });
+
+    let created = source_app
+        .clone()
+        .oneshot(admin_json_request(
+            http::Method::POST,
+            "/api/profiles",
+            json!({ "slug": "team-a" }),
+        ))
+        .await
+        .expect("response");
+    assert_eq!(created.status(), http::StatusCode::CREATED);
+
+    let deleted = source_app
+        .clone()
+        .oneshot(admin_json_request(
+            http::Method::DELETE,
+            "/api/profiles/team-a",
+            json!({ "confirmation": { "profile": "team-a", "action": "delete" } }),
+        ))
+        .await
+        .expect("response");
+    assert_eq!(deleted.status(), http::StatusCode::NO_CONTENT);
+
+    let exported = source_app
+        .oneshot(admin_get_request("/api/backup/export"))
+        .await
+        .expect("response");
+    assert_eq!(exported.status(), http::StatusCode::OK);
+    let bundle = response_json(exported).await;
+    assert!(bundle["profiles"][0]["replaced_at_ms"].is_number());
+    assert_eq!(
+        bundle["profiles"][0]["replaced_by_id"],
+        serde_json::Value::Null
+    );
+
+    let preview = target_app
+        .clone()
+        .oneshot(admin_json_request(
+            http::Method::POST,
+            "/api/backup/import/preview",
+            bundle.clone(),
+        ))
+        .await
+        .expect("response");
+    assert_eq!(preview.status(), http::StatusCode::OK);
+    let preview = response_json(preview).await;
+    assert_eq!(preview["blockers"], json!([]));
+    assert_eq!(preview["valid"], true);
+    assert_eq!(preview["profile_count"], 1);
+
+    let imported = target_app
+        .clone()
+        .oneshot(admin_json_request(
+            http::Method::POST,
+            "/api/backup/import",
+            bundle.clone(),
+        ))
+        .await
+        .expect("response");
+    assert_eq!(imported.status(), http::StatusCode::OK);
+
+    let active = target_app
+        .clone()
+        .oneshot(admin_get_request("/api/profiles/team-a"))
+        .await
+        .expect("response");
+    assert_eq!(active.status(), http::StatusCode::BAD_REQUEST);
+
+    let restored = target_app
+        .oneshot(admin_get_request("/api/backup/export"))
+        .await
+        .expect("response");
+    assert_eq!(restored.status(), http::StatusCode::OK);
+    let restored = response_json(restored).await;
+    assert_eq!(restored["profiles"], bundle["profiles"]);
+}
+
+#[tokio::test]
 async fn admin_events_endpoint_lists_filtered_events() {
     let tempdir = tempfile::tempdir().expect("tempdir");
     let database_url = StorageUrl::Sqlite(tempdir.path().join("hoststamp.db"));

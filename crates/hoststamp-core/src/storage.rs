@@ -1161,9 +1161,9 @@ fn validate_backup_profiles(profiles: &[StoredProfile]) -> Result<()> {
                 profile.slug.as_str()
             );
         }
-        if profile.replaced_at_ms.is_some() != profile.replaced_by_id.is_some() {
+        if profile.replaced_at_ms.is_none() && profile.replaced_by_id.is_some() {
             bail!(
-                "backup profile {:?} must set replaced_at_ms and replaced_by_id together",
+                "backup profile {:?} must set replaced_at_ms when replaced_by_id is set",
                 profile.slug.as_str()
             );
         }
@@ -2220,6 +2220,35 @@ mod tests {
     }
 
     #[test]
+    fn restore_backup_keeps_deleted_profiles_deleted() {
+        let mut source =
+            ProfileStore::open(&StorageUrl::Sqlite(PathBuf::from(":memory:"))).expect("source");
+        let slug = "team-a".parse::<ProfileSlug>().expect("slug");
+        let config = ProfileConfig::default();
+        let deleted = source.create_profile(&slug, &config).expect("profile");
+        source.delete_profile(&slug).expect("delete");
+        let recreated = source.create_profile(&slug, &config).expect("recreated");
+        let source_history = source.list_profile_history(&slug).expect("history");
+        let deleted_at_ms = source_history[0].replaced_at_ms;
+        assert!(deleted_at_ms.is_some());
+        let snapshot = source.backup_snapshot().expect("snapshot");
+
+        let mut target =
+            ProfileStore::open(&StorageUrl::Sqlite(PathBuf::from(":memory:"))).expect("target");
+        let preview = target.preview_restore_backup(&snapshot).expect("preview");
+        assert_eq!(preview.profile_count, 2);
+        assert_eq!(preview.blockers, Vec::<String>::new());
+
+        target.restore_backup(snapshot).expect("restore");
+        let history = target.list_profile_history(&slug).expect("history");
+        assert_eq!(history.len(), 2);
+        assert_eq!(history[0].id, deleted.id);
+        assert_eq!(history[0].replaced_at_ms, deleted_at_ms);
+        assert_eq!(history[0].replaced_by_id, None);
+        assert_eq!(target.load_profile(&slug).expect("active").id, recreated.id);
+    }
+
+    #[test]
     fn restore_backup_rejects_invalid_profiles_and_events() {
         assert_invalid_backup(
             |snapshot| snapshot.profiles[1].id = snapshot.profiles[0].id,
@@ -2244,9 +2273,9 @@ mod tests {
         );
         assert_invalid_backup(
             |snapshot| {
-                snapshot.profiles[0].replaced_by_id = None;
+                snapshot.profiles[0].replaced_at_ms = None;
             },
-            "must set replaced_at_ms and replaced_by_id together",
+            "must set replaced_at_ms when replaced_by_id is set",
         );
         assert_invalid_backup(
             |snapshot| {
