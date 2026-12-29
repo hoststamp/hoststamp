@@ -161,6 +161,9 @@ enum Command {
     /// Print generated third-party notices.
     #[command(hide = true)]
     Notices,
+    /// Print the category table for docs/dictionaries.md.
+    #[command(hide = true)]
+    CategoryTable,
     /// Print a local health payload.
     Health,
 }
@@ -220,6 +223,10 @@ async fn main() -> anyhow::Result<()> {
         }
         Command::Notices => {
             print!("{}", notices::text());
+            Ok(())
+        }
+        Command::CategoryTable => {
+            print!("{}", dictionary::category_table());
             Ok(())
         }
         Command::Completions { shell } => {

@@ -13,12 +13,12 @@ Category stats from the generated artifact:
 | `adverb` | 257 | 4-10 |
 | `animal` | 448 | 3-8 |
 | `deity` | 151 | 3-11 |
-| `diceware` | 8,026 | 3-10 |
+| `diceware` | 8,025 | 3-10 |
 | `element` | 117 | 3-12 |
 | `gemstone` | 312 | 3-12 |
 | `metal` | 91 | 3-12 |
 | `monster` | 20 | 5-11 |
-| `name` | 652 | 3-12 |
+| `name` | 651 | 3-12 |
 | `noun` | 95 | 3-10 |
 | `ocean` | 5 | 6-8 |
 | `phonetic` | 26 | 4-8 |

@@ -200,6 +200,28 @@ or advance their counters, and each worktree has its own data.
 - Only the database is separate. Cargo commands still read your user config file,
   and `config init` still writes to it.
 
+## Updating the dictionary
+
+The embedded dictionary is `crates/hoststamp-core/data/artifact.json`. It comes
+from `output/artifact.json` in the
+[dictionary-normalizer](https://github.com/hoststamp/dictionary-normalizer)
+repository, whose README explains how to build and validate one. To install an
+artifact, pass its path:
+
+```sh
+mise run dictionary-update <path-to-artifact.json>
+```
+
+The task builds Hoststamp against the artifact, which runs the validation in
+`crates/hoststamp-core/build.rs`. If that passes, it replaces the embedded copy
+and regenerates `THIRD-PARTY-NOTICES.md` and the category table in
+`docs/dictionaries.md`. If it fails, no tracked file changes. `cargo test` fails
+when either generated file does not match the embedded artifact.
+
+Review the diff before you commit. Stored profiles refuse to generate names when
+their dictionary version, blocklist version, or word pools change. See
+[Dictionaries](./dictionaries.md).
+
 ## Crate Layout
 
 The workspace is split so applications can reuse Hoststamp without running it
