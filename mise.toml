@@ -99,6 +99,12 @@ depends = ["docker-build"]
 # Use the image ID because another worktree can move the hoststamp:dev tag.
 run = "sh scripts/docker-smoke.sh \"$(cat target/docker-image-id)\""
 
+[tasks.dictionary-update]
+description = "Validate and install a dictionary artifact, then regenerate the notices and category table"
+# Resolve a relative artifact path from the caller's directory.
+dir = "{{cwd}}"
+run = "sh '{{config_root}}/scripts/dictionary-update.sh'"
+
 [tasks.release-prep]
 description = "Create a release prep branch, version bump commit, and PR"
 run = "sh scripts/release-prep.sh"

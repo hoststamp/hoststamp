@@ -292,6 +292,16 @@ fn hidden_notices_command_prints_generated_notices() {
 }
 
 #[test]
+fn hidden_category_table_command_prints_markdown_table() {
+    let mut cmd = Command::cargo_bin("hoststamp").expect("binary exists");
+
+    cmd.arg("category-table").assert().success().stdout(
+        predicate::str::starts_with("| Category | Available entries | Word lengths |")
+            .and(predicate::str::contains("| `diceware` |")),
+    );
+}
+
+#[test]
 fn list_categories_prints_category_counts() {
     let mut cmd = Command::cargo_bin("hoststamp").expect("binary exists");
 
