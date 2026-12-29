@@ -342,7 +342,7 @@ fn parse_hex_hash(value: &str) -> Result<[u8; 32], String> {
     }
 
     let mut hash = [0_u8; 32];
-    for (index, chunk) in value.as_bytes().chunks_exact(2).enumerate() {
+    for (index, chunk) in value.as_bytes().as_chunks::<2>().0.iter().enumerate() {
         let high = hex_digit(chunk[0]).ok_or_else(|| {
             format!(
                 "expected lowercase hexadecimal character at byte {}",

@@ -36,6 +36,28 @@ That task keeps `linux-x64`, `macos-arm64`, and `macos-x64` checksums in
 `mise.lock` for tools that publish platform artifacts, so locked installs can
 verify those downloads on Linux and Mac machines.
 
+### Updating Rust
+
+Development, CI, and native release builds use the Rust pin in `mise.toml`.
+When Dependabot updates the builder in `Dockerfile`, check the compiler in
+that exact image, even if only the digest changed:
+
+```sh
+image=$(awk '$1 == "FROM" && $4 == "builder" {print $2}' Dockerfile)
+docker run --rm "$image" rustc --version
+```
+
+Use the full `major.minor.patch` version in both the builder tag and
+`mise.toml`. Keep the matching image digest. Refresh the lockfile and run
+the same version check as the Docker pull request job:
+
+```sh
+MISE_TRUSTED_CONFIG_PATHS=$PWD mise run lock-tools
+sh scripts/check-rust-version.sh
+```
+
+Commit `Dockerfile`, `mise.toml`, and `mise.lock` together.
+
 ## Local Dev Loop
 
 Use the watched dev server when working on the API or local UX:

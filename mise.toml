@@ -4,7 +4,7 @@ lockfile = true
 [tools]
 # `default` rustup profile is NOT used; mise installs minimal. rustfmt + clippy
 # are needed by CI's fmt/clippy steps, llvm-tools-preview by cargo-llvm-cov.
-rust = { version = "1.97.1", components = "rustfmt,clippy,llvm-tools-preview" }
+rust = { version = "1.100.1", components = "rustfmt,clippy,llvm-tools-preview" }
 node = "26.7.0"
 "cargo:cargo-llvm-cov" = "0.8.7"
 "cargo:cargo-audit" = "0.22.2"
