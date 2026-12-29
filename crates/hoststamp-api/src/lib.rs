@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 
 #![recursion_limit = "256"]
+#![allow(
+    clippy::result_large_err,
+    reason = "Handlers return Axum responses directly to avoid boxing HTTP errors"
+)]
 
 mod auth;
 mod backup;
